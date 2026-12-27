@@ -1,0 +1,57 @@
+{
+  "name": "dsh-subcontract",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "index.js",
+  "description": "Subcontract（契约模式）— contract-first parallel subagents with human approval for DeepSeek Harness.",
+  "license": "MIT",
+  "author": "ahao0150",
+  "homepage": "https://github.com/ahao0150/dsh-subcontract#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahao0150/dsh-subcontract.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ahao0150/dsh-subcontract/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "subagents",
+    "contract",
+    "agent-orchestration"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-action-cards"
+      ]
+    }
+  }
+}

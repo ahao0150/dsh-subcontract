@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Subcontract",
+    "description": "Subcontract adds Contract mode to DeepSeek Harness: the lead writes a contract, then ends its answer with an approval card showing a contract preview and each worker's model and reasoning effort (AI recommendations prefilled). Only after the user approves does the Host start isolated file-only worker subagents in parallel. Rejecting starts nothing and does not wake the lead; the user must speak again to continue."
+  }
+}

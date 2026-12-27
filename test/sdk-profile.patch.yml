@@ -1,0 +1,8 @@
+# 仅供本地 SDK smoke test 使用的 profile 覆盖：
+# 启用预设注册表，并把 SDK 新会话的默认预设设为 contract。
+# 不随插件安装生效，只在运行 `dsh --profile sdk --patch ...` 时叠加。
+- id: agent-preset-registry
+  name: '@deepseek-ai/dsh-agent-preset-registry'
+  disabled: false
+  config:
+    default: contract
