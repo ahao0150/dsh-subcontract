@@ -152,4 +152,46 @@ const failedDecision = {
 };
 assert.deepEqual(effortValues(failedDecision), ['low', 'low']);
 
+// 40-way dispatch (matching the real 40-worker card) must validate and render approval buttons, not fallback.
+const fortyDetails = {
+  contractPath: '.dsh/contracts/forty.md',
+  contractPreview: '契约预览：40 个写作者各自负责独立文件。',
+  workers: Array.from({ length: 40 }, (_, index) => ({
+    name: 'worker-' + index,
+    description: '写作者 ' + index,
+    prompt: '先完整阅读契约文件 `.dsh/contracts/forty.md`。你是写作者 `worker-' + index + '`。',
+    recommended: { provider: 'qianmu', model: 'deepseek-flash', reasoningEffort: 'low' },
+  })),
+  routes: [{ provider: 'qianmu', model: 'deepseek-flash', efforts: ['low', 'high'] }],
+};
+const fortyTree = expand(cardRegistration.Body({
+  ...baseProps,
+  proposal: { details: fortyDetails },
+}));
+assert.notEqual(fortyTree, baseProps.fallback);
+assert.equal(collect(fortyTree, 'select').filter(select => String(select.props.id).includes('-effort-')).length, 40);
+const fortyButtons = collect(fortyTree, 'button');
+assert.ok(fortyButtons.some(button => (button.props.children || []).includes('approve')));
+assert.ok(fortyButtons.some(button => (button.props.children || []).includes('reject')));
+
+// No worker-count cap: 101 workers must also validate and render.
+const overHundredDetails = {
+  ...fortyDetails,
+  workers: Array.from({ length: 101 }, (_, index) => ({
+    name: 'worker-' + index,
+    description: '写作者 ' + index,
+    prompt: '先完整阅读契约文件 `.dsh/contracts/forty.md`。你是写作者 `worker-' + index + '`。',
+    recommended: { provider: 'qianmu', model: 'deepseek-flash', reasoningEffort: 'low' },
+  })),
+};
+const overHundredTree = expand(cardRegistration.Body({
+  ...baseProps,
+  proposal: { details: overHundredDetails },
+}));
+assert.notEqual(overHundredTree, baseProps.fallback);
+assert.equal(
+  collect(overHundredTree, 'select').filter(select => String(select.props.id).includes('-effort-')).length,
+  101,
+);
+
 console.log('CLIENT REGISTRATION + SELECTION ECHO TEST PASSED');

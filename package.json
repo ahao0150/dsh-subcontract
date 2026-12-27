@@ -1,6 +1,6 @@
 {
   "name": "dsh-subcontract",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "main": "index.js",
   "description": "Subcontract（契约模式）— contract-first parallel subagents with human approval for DeepSeek Harness.",

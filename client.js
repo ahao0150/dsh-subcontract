@@ -157,7 +157,7 @@ window.__ModuleLoader__.load({
       const contractPath = nonEmptyString(input.contractPath, 1, 300);
       const contractPreview = nonEmptyString(input.contractPreview, 1, 6000);
       if (!contractPath || !contractPreview) return null;
-      if (!Array.isArray(input.workers) || input.workers.length < 1 || input.workers.length > 10) return null;
+      if (!Array.isArray(input.workers) || input.workers.length < 1) return null;
       const workers = [];
       const names = new Set();
       for (const raw of input.workers) {
@@ -190,7 +190,6 @@ window.__ModuleLoader__.load({
         if (seenRoutes.has(key)) continue;
         seenRoutes.add(key);
         routes.push({ provider, model, ...(label ? { label } : {}), ...(defaultEffort ? { defaultEffort } : {}), efforts });
-        if (routes.length > 40) return null;
       }
       for (const worker of workers) {
         const key = routeKey(worker.recommended.provider, worker.recommended.model);

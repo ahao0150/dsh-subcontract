@@ -5,7 +5,7 @@
 Subcontract 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的插件。它增加一个名为 **契约模式** 的 Agent 预设：主智能体先写出可执行的契约文档，再用一张审批卡片请你确认契约内容、每个子写作者的模型与推理强度；**只有你点“同意并派发”后，宿主才启动子智能体**。子智能体只拿到文件读写/检索工具和契约，完成后自动唤醒主智能体；主智能体负责集成、验证与交付。
 
 - 仓库：<https://github.com/ahao0150/dsh-subcontract>
-- 版本：`0.1.0`
+- 版本：`0.1.1`
 - 许可：MIT
 - 要求：DSH `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`）
 
@@ -152,9 +152,11 @@ AI 推荐默认值会预填在控件里；你修改后的选择会被 Host 记�
   - 拒绝：不启动任何工人，只记录 `rejected`
   - 未授权路由、模型/推理强度预检失败：返回 refused，不启动、不记录
   - 部分启动失败、全部启动失败、缺少/未知写作者选择
+  - 40 个写作者的 details 校验与同意派发（40 个 `startActivation` 全部触发）；101 个写作者同样通过校验（不设人数上限）
 - Client 注册与回显回归（`node test/client_registration_test.mjs`）通过：
   - 模拟 module loader / React 加载 `client.js`，确认注册了 `contractMode` locale 与 `contract_dispatch` Body
   - 未审批时默认显示 AI 推荐 `high`；派发/失败决定中的 `selections` 为 `low` 时回显 `low`，不会回到推荐默认值
+  - 40 个写作者的卡片通过校验并渲染 40 组模型/推理强度下拉与同意/拒绝按钮，不再退回只有“暂不需要”的兜底卡片
 - 真实模型提案测试（`python test/sdk_proposal_test.py --keep`）通过 **13/13**：
   - 隔离的临时 `DSH_HOME` + 官方 SDK profile，真实调用 `deepseek-official/deepseek-flash`
   - 模型先写出 `.dsh/contracts/greeting.md`
@@ -198,6 +200,7 @@ python test\sdk_proposal_test.py --keep   # 真实模型调用，会消耗 API �
 - **审批是强制的**：主智能体没有 `subagent` 工具，只有 Host 的 `contract_dispatch` 审批处理器能在同意后调用 `ctx.subagents.startActivation`。
 - **模型选项由模型写进卡片**：主智能体用 `list_subagent_models` 查询后把允许路由写进 `details.routes`；Host 在同意时重新校验。路由列表不完整时，用户只能看到模型写出的选项（推荐路由会自动补齐）。
 - **审批状态机**：`starting`/`dispatched`/`rejected`/`dismissed` 不再开放操作；`failed` 允许重试。部分启动失败不自动重试，避免重复创建已启动的工人。
+- **并发规模**：卡片不限制写作者数量和模型路由数量；单个写作者 `prompt` 最多 8000 字符，`contractPreview` 最多 6000 字符。实际能同时运行多少写作者由 profile 的 `subagent.maxActiveSubagents` 决定（当前 desktop profile 为 100），例如 40 路并发需要该值不小于 40。
 - **拒绝后不唤醒**：用户需要再次发消息才能继续；卡片决定会在主智能体下一次请求时作为状态通知出现。
 - **契约文件不是 Host 侧硬门禁**：主智能体被要求先写契约，但 Host 审批处理器没有读取/校验契约文件；需要更强保证时可以扩展 `ctx.fs` 检查。
 - **写作者是工具能力隔离，不是安全沙箱**：它们通过 DSH 文件工具和会话沙箱读写；工具白名单限制能力，不构成进程/权限隔离。

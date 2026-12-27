@@ -63,7 +63,7 @@ function makeHarness(options = {}) {
   apply(ctx);
   assert.equal(registered.length, 1);
   const kind = registered[0];
-  const parsed = kind.details.safeParse(detailsInput);
+  const parsed = kind.details.safeParse(options.proposalDetails ?? detailsInput);
   assert.equal(parsed.success, true);
   const proposal = {
     cardId: 'card-1', action: 'contract_dispatch', title: '契约派发：demo', brief: '派发两个写作者', turn: 1, details: parsed.data,
@@ -204,6 +204,53 @@ function makeHarness(options = {}) {
     ],
   })).status, 'refused');
   assert.equal(starts.length, 0);
+}
+
+// 8. 大规模派发：40 个写作者（与 40 路并发实测一致）必须通过校验；插件不设人数上限
+{
+  const many = {
+    ...detailsInput,
+    workers: Array.from({ length: 40 }, (_, index) => ({
+      name: 'worker-' + index,
+      description: '写作者 ' + index,
+      prompt: '先完整阅读契约文件 `.dsh/contracts/demo.md`。你是写作者 `worker-' + index + '`。',
+      recommended: { provider: 'qianmu', model: 'deepseek-flash', reasoningEffort: 'low' },
+    })),
+  };
+  const parsed = parseDetails(many);
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.data.workers.length, 40);
+  assert.equal(parsed.data.workers[39].recommended.reasoningEffort, 'low');
+
+  const { kind, agent, proposal, starts } = makeHarness({
+    proposalDetails: many,
+    allowedRoutes: [{ provider: 'qianmu', model: 'deepseek-flash' }],
+  });
+  const result = await kind.act(agent, proposal, 'approve', {
+    selections: parsed.data.workers.map(worker => ({
+      name: worker.name,
+      provider: 'qianmu',
+      model: 'deepseek-flash',
+      reasoningEffort: 'low',
+    })),
+  });
+  assert.equal(result.status, 'settled');
+  assert.equal(result.decision.phase, 'dispatched');
+  assert.equal(starts.length, 40);
+  assert.equal(result.decision.data.selections.length, 40);
+
+  const overHundred = {
+    ...many,
+    workers: Array.from({ length: 101 }, (_, index) => ({
+      name: 'worker-' + index,
+      description: '写作者 ' + index,
+      prompt: '任务 ' + index,
+      recommended: { provider: 'qianmu', model: 'deepseek-flash' },
+    })),
+  };
+  const parsedOverHundred = parseDetails(overHundred);
+  assert.equal(parsedOverHundred.success, true);
+  assert.equal(parsedOverHundred.data.workers.length, 101);
 }
 
 console.log('HOST ACTION CARD TESTS PASSED');

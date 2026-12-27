@@ -63,7 +63,7 @@ export function parseDetails(input) {
   const contractPath = nonEmptyString(input.contractPath, 1, 300);
   const contractPreview = nonEmptyString(input.contractPreview, 1, 6000);
   if (!contractPath || !contractPreview) return { success: false };
-  if (!Array.isArray(input.workers) || input.workers.length < 1 || input.workers.length > 10) return { success: false };
+  if (!Array.isArray(input.workers) || input.workers.length < 1) return { success: false };
 
   const workers = [];
   const names = new Set();
@@ -111,7 +111,6 @@ export function parseDetails(input) {
       ...(defaultEffort ? { defaultEffort } : {}),
       efforts,
     });
-    if (routes.length > 40) return { success: false };
   }
 
   // 即使模型漏写了 routes，也保证每个写作者的推荐模型至少可被选中。
