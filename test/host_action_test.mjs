@@ -5,17 +5,20 @@ import { apply, parseDetails } from '../index.js';
 const detailsInput = {
   contractPath: '.dsh/contracts/demo.md',
   contractPreview: '契约预览：创建 greet.js 和 index.html，两个写作者各自只写自己的文件。',
+  sharedRead: ['src/types.js'],
   workers: [
     {
       name: 'greet-js',
       description: '实现 greet.js',
       prompt: '先完整阅读契约文件 `.dsh/contracts/demo.md`。你是写作者 `greet-js`，只负责 `greet.js`。',
+      files: ['src/greet.js'],
       recommended: { provider: 'qianmu', model: 'deepseek-flash', reasoningEffort: 'high' },
     },
     {
       name: 'page',
       description: '实现 index.html',
       prompt: '先完整阅读契约文件 `.dsh/contracts/demo.md`。你是写作者 `page`，只负责 `index.html`。',
+      files: ['index.html'],
       recommended: { provider: 'qianmu', model: 'deepseek-flash' },
     },
   ],
@@ -76,6 +79,8 @@ function makeHarness(options = {}) {
   const parsed = parseDetails(detailsInput);
   assert.equal(parsed.success, true);
   assert.equal(parsed.data.workers.length, 2);
+  assert.deepEqual(parsed.data.sharedRead, ['src/types.js']);
+  assert.deepEqual(parsed.data.workers[0].files, ['src/greet.js']);
   assert.deepEqual(parsed.data.routes[1].efforts, [{ id: 'low', label: 'Low' }, { id: 'high' }]);
   assert.equal(parseDetails({ ...detailsInput, workers: [] }).success, false);
   assert.equal(parseDetails({ ...detailsInput, workers: [{ ...detailsInput.workers[0], name: 'Lead' }] }).success, false);
@@ -85,6 +90,25 @@ function makeHarness(options = {}) {
   assert.equal(missingRoute.success, true);
   assert.equal(missingRoute.data.routes.length, 1);
   assert.equal(missingRoute.data.routes[0].model, 'deepseek-flash');
+  // 旧卡片没有 files/sharedRead 时仍然兼容，并归一化为空列表。
+  const legacy = parseDetails({
+    ...detailsInput,
+    sharedRead: undefined,
+    workers: detailsInput.workers.map(worker => ({ ...worker, files: undefined })),
+  });
+  assert.equal(legacy.success, true);
+  assert.deepEqual(legacy.data.sharedRead, []);
+  assert.deepEqual(legacy.data.workers.map(worker => worker.files), [[], []]);
+  // 文件元数据去重；非法类型、超限内容整体拒绝。
+  const deduped = parseDetails({
+    ...detailsInput,
+    workers: [{ ...detailsInput.workers[0], files: ['src/greet.js', 'src/greet.js'] }, detailsInput.workers[1]],
+  });
+  assert.equal(deduped.success, true);
+  assert.deepEqual(deduped.data.workers[0].files, ['src/greet.js']);
+  assert.equal(parseDetails({ ...detailsInput, sharedRead: 'src/types.js' }).success, false);
+  assert.equal(parseDetails({ ...detailsInput, workers: [{ ...detailsInput.workers[0], files: [42] }, detailsInput.workers[1]] }).success, false);
+  assert.equal(parseDetails({ ...detailsInput, contractPreview: 'x'.repeat(12001) }).success, false);
 }
 
 // 2. 同意：按所选模型/推理强度启动两个工人，记录 starting → dispatched

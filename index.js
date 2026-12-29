@@ -5,6 +5,10 @@
 
 const ACTION = 'contract_dispatch';
 const WORKER_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+const CONTRACT_MAX = 12000;
+const PATH_MAX = 300;
+const FILES_MAX = 100;
+const SHARED_READ_MAX = 200;
 
 export const name = 'subcontract';
 export const inject = ['actionCards', 'agents', 'subagents'];
@@ -21,6 +25,24 @@ function optionalString(value, max) {
   const trimmed = value.trim();
   if (trimmed.length === 0) return undefined;
   return trimmed.length <= max ? trimmed : null;
+}
+
+function stringList(value, maxItems, maxLength) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) return null;
+  const seen = new Set();
+  const result = [];
+  for (const item of value) {
+    if (typeof item !== 'string') return null;
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    if (trimmed.length > maxLength) return null;
+    if (seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    result.push(trimmed);
+    if (result.length > maxItems) return null;
+  }
+  return result;
 }
 
 function routeKey(provider, model) {
@@ -60,9 +82,10 @@ function normalizeEfforts(raw) {
  */
 export function parseDetails(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { success: false };
-  const contractPath = nonEmptyString(input.contractPath, 1, 300);
-  const contractPreview = nonEmptyString(input.contractPreview, 1, 6000);
-  if (!contractPath || !contractPreview) return { success: false };
+  const contractPath = nonEmptyString(input.contractPath, 1, PATH_MAX);
+  const contractPreview = nonEmptyString(input.contractPreview, 1, CONTRACT_MAX);
+  const sharedRead = stringList(input.sharedRead, SHARED_READ_MAX, PATH_MAX);
+  if (!contractPath || !contractPreview || sharedRead === null) return { success: false };
   if (!Array.isArray(input.workers) || input.workers.length < 1) return { success: false };
 
   const workers = [];
@@ -70,9 +93,10 @@ export function parseDetails(input) {
   for (const raw of input.workers) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { success: false };
     const workerName = nonEmptyString(raw.name, 1, 32);
-    const description = nonEmptyString(raw.description, 1, 120);
+    const description = nonEmptyString(raw.description, 1, 240);
     const prompt = nonEmptyString(raw.prompt, 1, 8000);
-    if (!workerName || !WORKER_NAME.test(workerName) || workerName === 'lead' || names.has(workerName) || !description || !prompt) {
+    const files = stringList(raw.files, FILES_MAX, PATH_MAX);
+    if (!workerName || !WORKER_NAME.test(workerName) || workerName === 'lead' || names.has(workerName) || !description || !prompt || files === null) {
       return { success: false };
     }
     const rec = raw.recommended;
@@ -86,6 +110,7 @@ export function parseDetails(input) {
       name: workerName,
       description,
       prompt,
+      files,
       recommended: { provider, model, ...(reasoningEffort ? { reasoningEffort } : {}) },
     });
   }
@@ -122,7 +147,7 @@ export function parseDetails(input) {
     }
   }
 
-  return { success: true, data: { contractPath, contractPreview, workers, routes } };
+  return { success: true, data: { contractPath, contractPreview, sharedRead, workers, routes } };
 }
 
 function shortError(error) {
